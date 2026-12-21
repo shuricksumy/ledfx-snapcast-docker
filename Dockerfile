@@ -40,7 +40,7 @@ RUN set -eu; \
 
 
 # --- Stage 1: Build (LedFx venv + Squeezelite) ---
-FROM debian:trixie@sha256:a6a49c76a9f57125e5351d1fabd20e68b6ee5a0d4a2346dc95e793f240f081c9 AS builder
+FROM debian:trixie@sha256:db311a288aef4e4e0a3c2c1de9a948150774c7a16ac449fc117c899faff8902c AS builder
 
 # Changing this busts the apt/pip cache so a scheduled rebuild actually picks
 # up new Debian security updates and a new LedFx release (CI sets it to the
