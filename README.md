@@ -2,6 +2,14 @@
 
 > **Part of the [Home Audio Stack](https://github.com/shuricksumy/home-audio-stack)** — Music Assistant → Snapcast → PipeWire, into USB DACs, Bluetooth speakers and LED strips. That page maps how these projects fit together.
 
+> [!IMPORTANT]
+> **This image now has LedFx 3**, as a release candidate until 3.0.0 is out. Coming from LedFx 2?
+> Read [Moving from LedFx 2 to 3](#-moving-from-ledfx-2-to-3) before you update, or stay on LedFx 2 with
+> the tag `ledfx-2`.
+>
+> **For Home Assistant, use LedFx's official integration:**
+> [LedFx/home-assistant-integration](https://github.com/LedFx/home-assistant-integration).
+
 [![Build_Push_Scan](https://github.com/shuricksumy/ledfx-snapcast-docker/actions/workflows/build.yml/badge.svg)](https://github.com/shuricksumy/ledfx-snapcast-docker/actions/workflows/build.yml)
 
 A multi-arch (amd64/arm64) Docker image on Debian 13 (Trixie) that makes your LEDs dance to whatever [**Music Assistant**](https://www.music-assistant.io/) is playing — with no sound card, no `snd-aloop`, and nothing installed on the host.
@@ -85,7 +93,7 @@ The panel runs inside the supervisor process, so it is the services' own parent 
 lets it signal them. It also serves correctly behind Home Assistant Ingress, calling its API
 relative to the document rather than from `/`.
 
-### Put it in the Home Assistant sidebar
+### Put the panel in the Home Assistant sidebar
 
 Home Assistant names a sidebar entry from its own config, not from the page — leave `title` out
 and you get the bare URL. In `configuration.yaml`:
@@ -147,6 +155,52 @@ LedFx is then on port `8888` — add your WLED devices there, pick an effect, an
 
 ---
 
+## 🏠 Your lights in Home Assistant
+
+Want to switch the lights, choose effects and start scenes from Home Assistant? Use the
+**[official integration](https://github.com/LedFx/home-assistant-integration)** by the LedFx team. It needs
+LedFx 3, which this image has, and Home Assistant 2026.11 or newer.
+
+1. In the Marketplace (HACS), add `https://github.com/LedFx/home-assistant-integration` as a custom repository,
+   install it, and restart Home Assistant.
+2. Go to **Settings → Devices & services → Add integration → LedFx**.
+3. Enter the address of the machine that runs this container, and the port you published for LedFx's own page:
+   `8888`, or `8889` with the compose file in this repository. Not the port of the panel.
+
+Each light of LedFx becomes a light in Home Assistant, with its effects and presets.
+
+Do you use [hass-ledfx](https://github.com/shuricksumy/hass-ledfx)? That one is for LedFx 2. Its README says
+[how to move](https://github.com/shuricksumy/hass-ledfx#moving-to-ledfx-3-and-the-official-integration).
+
+---
+
+## 🔀 Moving from LedFx 2 to 3
+
+LedFx 3 converts your settings when it first starts. Your lights, presets and scenes stay, but LedFx 2 can't
+use the converted settings, and **every light gets a new id**. In Home Assistant they are new entities.
+
+**Before you update**, stop the container and copy its settings:
+
+```bash
+docker compose stop ledfx
+cp -a data/ledfx data/ledfx-before-3
+docker compose pull ledfx && docker compose up -d ledfx
+```
+
+**To go back**, set the image to `ghcr.io/shuricksumy/ledfx-snapcast-docker:ledfx-2`, put the copy back in place
+of `data/ledfx`, and start the container again. Without a copy, LedFx 3 leaves one of its own in `data/ledfx`,
+named `config_backup_VERSION_<date>.json`: copy that over `config.json`.
+
+What else is new or gone is in [LedFx's notes on 3.0.0](https://docs.ledfx.app/en/latest/release_notes/3.0.0.html).
+
+| Tag | LedFx |
+| :--- | :--- |
+| `latest` | 3: the newest candidate until 3.0.0 is out, then the newest finished release |
+| `ledfx-3.0.0rc1` | Exactly that version |
+| `ledfx-2` | The newest 2.x, rebuilt every week |
+
+---
+
 ## ✅ What this image is
 
 One thing: **the visualiser**. It runs PulseAudio, Snapclient, Squeezelite and LedFx together, so
@@ -205,7 +259,7 @@ That applies to both mounts: `/home/ledfx/.ledfx` for LedFx's own state and `/co
 Nothing is vendored in this repo. Every build resolves its dependencies fresh:
 
 * **Snapcast** — the `snapclient` `.deb` package is downloaded from the [upstream release](https://github.com/badaix/snapcast/releases) during the build and verified against the sha256 digest GitHub publishes for each asset. `--build-arg SNAPCAST_VERSION=v0.35.0` pins a specific release; the default `latest` follows upstream.
-* **LedFx** — installed from PyPI; `--build-arg LEDFX_VERSION=2.2.0` pins it.
+* **LedFx** — installed from PyPI; `--build-arg LEDFX_VERSION=3.0.0rc1` pins it. A new LedFx 3 gets an image within hours. [The tags](#-moving-from-ledfx-2-to-3) say which one is inside.
 * **Squeezelite** — git submodule; the *Check and Update Submodules* workflow opens a PR when upstream moves.
 * **Debian base** — the image is rebuilt every Monday, and a Trivy scan (fixable CRITICAL/HIGH only) publishes to the repository's Security tab.
 

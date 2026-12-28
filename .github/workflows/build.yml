@@ -103,7 +103,9 @@ jobs:
         run: |
           set -euo pipefail
           snapcast="$(gh api repos/badaix/snapcast/releases/latest --jq .tag_name)"
-          ledfx="$(curl -fsSL --retry 3 https://pypi.org/pypi/ledfx/json | jq -r .info.version)"
+          # LedFx 3: its candidates until 3.0.0 is out, then only finished
+          # releases. LedFx 2 has its own image, see ledfx-2.yml.
+          ledfx="$(python3 .github/scripts/ledfx_version.py 3)"
           week="$(date -u +%G-W%V)"
           echo "snapcast_version=$snapcast" >> "$GITHUB_OUTPUT"
           echo "ledfx_version=$ledfx" >> "$GITHUB_OUTPUT"
@@ -119,6 +121,9 @@ jobs:
             shuricksumy/snapcast
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            # Names the LedFx inside. ledfx-watch.yml looks for this tag to
+            # see whether a new LedFx still needs a build.
+            type=raw,value=ledfx-${{ steps.inputs.outputs.ledfx_version }},enable={{is_default_branch}}
             type=ref,event=tag
             # A vX.Y.Z release also publishes the rolling X.Y and X tags, so
             # users can pin as loosely or as tightly as they want
