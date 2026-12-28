@@ -1,0 +1,34 @@
+name: Watch for a new LedFx
+
+# Starts the normal build when PyPI has a LedFx 3 that no image has yet, so a
+# new candidate or release does not wait for the weekly rebuild.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  actions: write    # to start build.yml
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Build a LedFx that has no image yet
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE: ghcr.io/${{ github.repository }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          ledfx="$(python3 .github/scripts/ledfx_version.py 3)"
+          if docker buildx imagetools inspect "$IMAGE:ledfx-$ledfx" > /dev/null 2>&1; then
+            echo "LedFx $ledfx has an image"
+          else
+            echo "LedFx $ledfx has no image: starting a build"
+            gh workflow run build.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          fi

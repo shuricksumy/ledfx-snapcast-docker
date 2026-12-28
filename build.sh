@@ -27,6 +27,7 @@ docker buildx use multiarch-builder
 docker buildx build \
     --platform $PLATFORMS \
     --build-arg SNAPCAST_VERSION="${SNAPCAST_VERSION:-latest}" \
+    --build-arg LEDFX_VERSION="${LEDFX_VERSION:-$(python3 .github/scripts/ledfx_version.py 3)}" \
     --build-arg REFRESH_WEEK="$(date -u +%G-W%V)" \
     -t $IMAGE_NAME:latest \
     -f $DOCKERFILE \

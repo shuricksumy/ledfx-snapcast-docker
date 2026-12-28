@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Print the newest LedFx on PyPI: `candidate`, or the newest release of a major.
+"""Print the LedFx to build for a major version, such as `ledfx_version.py 3`.
 
-    ledfx_version.py candidate   newest of all, release candidates included
-    ledfx_version.py 2           newest finished 2.x
+That is its newest finished release on PyPI. While there is none yet, it is the
+newest candidate: 3.0.0rc2 until 3.0.0 is out, and no 3.1.0rc1 after that.
 """
 import json
 import re
@@ -23,19 +23,19 @@ def key(version):
     return int(major), int(minor), int(patch), stage or FINAL, int(number or 0)
 
 
-def newest(releases, want):
+def newest(releases, major):
     """Pick from PyPI's `releases`, leaving out versions that were withdrawn."""
     usable = [
         version for version, files in releases.items()
-        if key(version) and any(not file.get("yanked") for file in files)
+        if key(version) and key(version)[0] == major
+        and any(not file.get("yanked") for file in files)
     ]
-    if want != "candidate":
-        usable = [v for v in usable if key(v)[0] == int(want) and key(v)[3] == FINAL]
     if not usable:
-        raise SystemExit("no LedFx on PyPI for %r" % want)
-    return max(usable, key=key)
+        raise SystemExit("no LedFx %d on PyPI" % major)
+    finished = [version for version in usable if key(version)[3] == FINAL]
+    return max(finished or usable, key=key)
 
 
 if __name__ == "__main__":
     with urllib.request.urlopen(URL, timeout=30) as response:
-        print(newest(json.load(response)["releases"], sys.argv[1]))
+        print(newest(json.load(response)["releases"], int(sys.argv[1])))

@@ -41,7 +41,7 @@ jobs:
           # layers. Kept: `latest`; semver release tags at any width the build
           # publishes (1, 1.0, 1.0.0, v1.0.0); and the historical
           # LFX-v<ledfx>_SC-v<snapcast> releases from before v1.0.0; and
-          # ledfx-2, ledfx-rc and ledfx-3.0.0rc1.
+          # ledfx-2 and ledfx-3.0.0rc1.
           # This action rejects a pattern whose alternatives share a prefix
           # ("ambiguous alternation") as well as nested quantifiers, so each
           # alternative below starts with a distinct character and matches all
