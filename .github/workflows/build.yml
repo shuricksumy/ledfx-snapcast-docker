@@ -56,6 +56,11 @@ jobs:
   build:
     needs: test
     runs-on: ubuntu-latest
+    env:
+      # The LedFx that `latest` has. 3.0.0 gives every light a new id, so it must
+      # not arrive as an ordinary update: raise this together with the README's
+      # notes on moving to it. Candidates come from candidate.yml.
+      LEDFX_MAJOR: "2"
     outputs:
       # This captures the primary tag (e.g., 'latest' or the version) to pass to the scan job
       image_tag: ${{ steps.meta.outputs.version }}
@@ -103,7 +108,7 @@ jobs:
         run: |
           set -euo pipefail
           snapcast="$(gh api repos/badaix/snapcast/releases/latest --jq .tag_name)"
-          ledfx="$(curl -fsSL --retry 3 https://pypi.org/pypi/ledfx/json | jq -r .info.version)"
+          ledfx="$(python3 .github/scripts/ledfx_version.py "$LEDFX_MAJOR")"
           week="$(date -u +%G-W%V)"
           echo "snapcast_version=$snapcast" >> "$GITHUB_OUTPUT"
           echo "ledfx_version=$ledfx" >> "$GITHUB_OUTPUT"
@@ -119,6 +124,9 @@ jobs:
             shuricksumy/snapcast
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
+            # ledfx-2: stays on LedFx 2 when `latest` moves on. Not plain `2`,
+            # which is a version of this image.
+            type=raw,value=ledfx-${{ env.LEDFX_MAJOR }},enable={{is_default_branch}}
             type=ref,event=tag
             # A vX.Y.Z release also publishes the rolling X.Y and X tags, so
             # users can pin as loosely or as tightly as they want

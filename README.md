@@ -205,9 +205,22 @@ That applies to both mounts: `/home/ledfx/.ledfx` for LedFx's own state and `/co
 Nothing is vendored in this repo. Every build resolves its dependencies fresh:
 
 * **Snapcast** — the `snapclient` `.deb` package is downloaded from the [upstream release](https://github.com/badaix/snapcast/releases) during the build and verified against the sha256 digest GitHub publishes for each asset. `--build-arg SNAPCAST_VERSION=v0.35.0` pins a specific release; the default `latest` follows upstream.
-* **LedFx** — installed from PyPI; `--build-arg LEDFX_VERSION=2.2.0` pins it.
+* **LedFx** — installed from PyPI; `--build-arg LEDFX_VERSION=2.2.0` pins it. `latest` has the newest LedFx 2.x, see [below](#which-ledfx-is-inside).
 * **Squeezelite** — git submodule; the *Check and Update Submodules* workflow opens a PR when upstream moves.
 * **Debian base** — the image is rebuilt every Monday, and a Trivy scan (fixable CRITICAL/HIGH only) publishes to the repository's Security tab.
+
+### Which LedFx is inside
+
+| Tag | LedFx |
+| :--- | :--- |
+| `latest` | The newest 2.x for now. It moves to LedFx 3 some time after 3.0.0 is out, with notes here on what to do |
+| `ledfx-2` | The newest 2.x, also after `latest` has moved |
+| `ledfx-rc` | The newest of all, **release candidates included**. For testing |
+| `ledfx-3.0.0rc1` | Exactly that version |
+
+**Before you try LedFx 3, copy your `data/ledfx` folder.** LedFx 3 converts the settings, and LedFx 2 cannot
+read the result: to go back, you need the copy as well as the old image. Every light also gets a new id, so
+Home Assistant sees new entities.
 
 ---
 
