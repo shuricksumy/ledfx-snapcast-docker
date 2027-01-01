@@ -64,6 +64,8 @@ jobs:
             SNAPCAST_VERSION=${{ steps.inputs.outputs.snapcast_version }}
             LEDFX_VERSION=${{ steps.inputs.outputs.ledfx_version }}
             REFRESH_WEEK=${{ steps.inputs.outputs.refresh_week }}
+          secrets: |
+            github_token=${{ secrets.GITHUB_TOKEN }}
           tags: ghcr.io/${{ github.repository }}:ledfx-2
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
