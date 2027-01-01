@@ -90,11 +90,12 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       # Snapcast .deb packages are pulled from the upstream release at build
-      # time. Resolving the tag here (authenticated) keeps the in-build API
-      # call off the anonymous rate limit and makes the version visible in the
-      # build log. LedFx is resolved the same way: pinning the build arg to the
-      # current PyPI release busts the pip layer the day LedFx ships, rather
-      # than on the next ISO week. REFRESH_WEEK changes every ISO week so the scheduled
+      # time. Resolving the tag here makes the version visible in the build log.
+      # The build asks the API again for the package, logged in through the
+      # github_token secret: without it, the shared rate limit can fail it.
+      # LedFx is resolved the same way: pinning the build arg to the current
+      # PyPI release busts the pip layer the day LedFx ships, rather than on the
+      # next ISO week. REFRESH_WEEK changes every ISO week so the scheduled
       # rebuild re-runs apt/pip instead of restoring a stale cache.
       - name: Resolve build inputs
         id: inputs
@@ -146,6 +147,8 @@ jobs:
             SNAPCAST_VERSION=${{ steps.inputs.outputs.snapcast_version }}
             LEDFX_VERSION=${{ steps.inputs.outputs.ledfx_version }}
             REFRESH_WEEK=${{ steps.inputs.outputs.refresh_week }}
+          secrets: |
+            github_token=${{ secrets.GITHUB_TOKEN }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           # Published builds (weekly, release, manual) start from scratch, so a

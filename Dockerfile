@@ -16,13 +16,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Each asset is verified against the sha256 digest the GitHub API reports for
 # it, and a missing asset or digest fails the build rather than shipping an
 # unverified package.
-RUN set -eu; \
+# The API allows few requests without a login, and CI runners share that limit.
+# The optional secret github_token logs in. It never ends up in the image.
+RUN --mount=type=secret,id=github_token set -eu; \
     if [ "$SNAPCAST_VERSION" = "latest" ]; then \
         api="https://api.github.com/repos/badaix/snapcast/releases/latest"; \
     else \
         api="https://api.github.com/repos/badaix/snapcast/releases/tags/${SNAPCAST_VERSION}"; \
     fi; \
-    curl -fsSL --retry 3 --retry-delay 5 -H "Accept: application/vnd.github+json" "$api" -o /tmp/release.json; \
+    set -- -H "Accept: application/vnd.github+json"; \
+    if [ -s /run/secrets/github_token ]; then \
+        set -- "$@" -H "Authorization: Bearer $(cat /run/secrets/github_token)"; \
+    fi; \
+    curl -fsSL --retry 3 --retry-delay 5 "$@" "$api" -o /tmp/release.json; \
     tag="$(jq -r .tag_name /tmp/release.json)"; \
     echo "==> Snapcast release ${tag} (${TARGETARCH}/${SNAPCAST_SUITE})"; \
     mkdir -p /debs; \
